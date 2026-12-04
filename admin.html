@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin Panel</title>
+<style>
+:root{--bg:#0a131e;--card:#142030;--line:#1c2b3d;--text:#f2f6fa;--muted:#8fa1b3;--blue:#2f8cf4;--green:#3ddc84;--red:#ee6a68;--amber:#f5b94a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:Roboto,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+#app{height:100dvh;display:flex;flex-direction:column}
+.hd{padding:calc(12px + env(safe-area-inset-top,0px)) 14px 8px;display:flex;align-items:center;gap:10px}
+.hd h1{font-size:20px;font-weight:700;flex:1}
+.hd .me{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:6px;padding:0 12px 8px}
+.tab{flex:1;height:38px;border-radius:19px;border:0;background:var(--card);color:var(--muted);font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.tab.on{background:var(--blue);color:#fff}
+.srch{padding:0 12px 8px}
+.srch input{width:100%;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:0 16px;font-size:15px;outline:0;font-family:inherit}
+.stats{display:flex;gap:8px;padding:0 12px 8px}
+.stat{flex:1;background:var(--card);border-radius:12px;padding:8px 10px;text-align:center}
+.stat b{display:block;font-size:18px}
+.stat span{font-size:11.5px;color:var(--muted)}
+#body{flex:1;overflow-y:auto;padding:0 12px 20px}
+.row{background:var(--card);border-radius:14px;padding:11px 13px;margin-bottom:8px;cursor:pointer}
+.row:active{background:#1a2a3d}
+.row .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.row .n{font-size:15.5px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .w{font-size:12px;color:var(--muted);flex:none}
+.row .l{font-size:14px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .l b{color:#cfd9e4;font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;margin-left:6px}
+.b-answered{background:rgba(61,220,132,.15);color:var(--green)}
+.b-missed,.b-declined,.b-cancelled{background:rgba(238,106,104,.15);color:var(--red)}
+.b-ringing,.b-accepted{background:rgba(245,185,74,.15);color:var(--amber)}
+.empty{color:var(--muted);text-align:center;padding:50px 16px;line-height:1.7;font-size:15px}
+.err{color:#ff9a98}
+#thread{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column}
+#thread.open{display:flex}
+.th-h{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;border-bottom:1px solid var(--line)}
+.th-h button{width:40px;height:40px;border-radius:50%;border:0;background:var(--card);color:#fff;font-size:20px;cursor:pointer}
+.th-h div{font-size:16.5px;font-weight:700;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:40px;height:40px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;flex:none}
+.cmp{display:none;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.cmp input{flex:1;min-width:0;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:0 16px;font-size:16px;outline:0;font-family:inherit}
+.cmp button{width:72px;border:0;border-radius:22px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
+#msgs{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;font-size:12px;color:#dbe6f2;background:rgba(255,255,255,.07);padding:3px 11px;border-radius:12px;margin:8px 0 2px}
+.m{max-width:82%;padding:7px 11px 6px;border-radius:15px;font-size:15px;line-height:1.35;word-break:break-word;white-space:pre-wrap}
+.m.a{align-self:flex-start;background:#1f2e3d;border-bottom-left-radius:5px}
+.m.b{align-self:flex-end;background:#2b5278;border-bottom-right-radius:5px}
+.m .who{font-size:12px;font-weight:700;color:#7ec4ff;margin-bottom:2px}
+.m.b .who{color:#ffd27e}
+.m .tm{font-size:11px;color:rgba(255,255,255,.5);margin-top:3px;text-align:right}
+.m img{display:block;max-width:100%;max-height:260px;border-radius:10px;margin-bottom:4px}
+.m .f{font-size:14px;margin-bottom:3px}
+#gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;text-align:center;padding:26px;line-height:1.7;color:var(--muted)}
+#gate.show{display:flex}
+#gate code{display:block;margin:10px 0;padding:10px;background:var(--card);color:var(--text);border-radius:10px;word-break:break-all;user-select:all;font-size:14px}
+
+.row .uid{font-size:12px;color:#7e93a8;margin-top:3px;word-break:break-all;user-select:all;font-family:ui-monospace,Menlo,Consolas,monospace}
+.l.wrap{white-space:normal}
+.bk{flex:none;height:28px;padding:0 12px;border-radius:14px;border:0;background:rgba(238,106,104,.18);color:var(--red);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.bk.un{background:rgba(61,220,132,.18);color:var(--green)}
+#udet{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;flex-direction:column}
+#udet.open{display:flex}
+#uBody{flex:1;overflow-y:auto;padding:12px}
+.kv{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:10px 13px;margin-bottom:6px;font-size:14px}
+.kv span{color:var(--muted);flex:none}
+.kv b{font-weight:600;word-break:break-all;text-align:right;user-select:all}
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.sg div{background:var(--card);border-radius:12px;padding:9px 4px;text-align:center}
+.sg b{display:block;font-size:19px}
+.sg span{font-size:11.5px;color:var(--muted)}
+.bigb{display:block;width:100%;height:46px;border-radius:23px;border:0;font-size:15.5px;font-weight:700;cursor:pointer;margin:8px 0;font-family:inherit;background:rgba(238,106,104,.2);color:var(--red)}
+.bigb.un{background:rgba(61,220,132,.2);color:var(--green)}
+.bigb.alt{background:var(--blue);color:#fff}
+.sec{font-size:13px;font-weight:700;color:var(--muted);margin:16px 2px 6px;text-transform:uppercase;letter-spacing:.4px}
+.mrow{background:var(--card);border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:14.5px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.mrow .m1{font-size:12px;color:var(--muted);margin-bottom:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hd"><h1>Admin Panel</h1><span class="me" id="me"></span></div>
+  <div class="tabs">
+    <button class="tab on" data-t="users">Users</button>
+    <button class="tab" data-t="chats">Chats</button>
+    <button class="tab" data-t="calls">Calls</button>
+    <button class="tab" data-t="live">Live</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sUsers">0</b><span>Users</span></div>
+    <div class="stat"><b id="sChats">0</b><span>Chats</span></div>
+    <div class="stat"><b id="sCalls">0</b><span>Calls</span></div>
+    <div class="stat"><b id="sLive">0</b><span>Live calls</span></div>
+  </div>
+  <div class="srch"><input id="q" type="text" placeholder="Name diye search" autocomplete="off"></div>
+  <div id="body"><div class="empty">Loading...</div></div>
+</div>
+
+<div id="udet">
+  <div class="th-h"><button id="uBack" aria-label="Back">&#8592;</button><div id="uTitle"></div></div>
+  <div id="uBody"></div>
+</div>
+
+<div id="thread">
+  <div class="th-h"><button id="thBack" aria-label="Back">&#8592;</button><div id="thTitle"></div>
+    <a class="ib" id="thCall" href="#" aria-label="Audio call">&#128222;</a><a class="ib" id="thVid" href="#" aria-label="Video call">&#127909;</a></div>
+  <div id="msgs"></div>
+  <form class="cmp" id="thForm" autocomplete="off"><input id="thInp" type="text" placeholder="Reply koro..." maxlength="2000"><button type="submit">Send</button></form>
+</div>
+
+<div id="gate"><div id="gateTxt"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA8FQdGo-67I1RcuIt6qE0Qvi4zIONw1Cs",
+  authDomain: "dating-3182f.firebaseapp.com",
+  databaseURL: "https://dating-3182f-default-rtdb.firebaseio.com",
+  projectId: "dating-3182f",
+  appId: "1:442014957178:web:3eefba4ac486583c63c5c3"
+};
+/* Tomar admin UID ekhane boshao. Faka/PASTE thakle page UID dekhabe, data dekhabe na. */
+const ADMIN_UID = "c8d2drwjU4dfTWggW22isDWZHKj2";
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.database(), fdb = firebase.firestore();
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const cache = {};
+let cur = null, curU = null, bans = {}, msgCache = {}, stats = {}, loadingM = false, pendingM = false, tab = "users", chats = [], calls = [], live = [], filter = "", thUnsub = null, rendering = 0;
+
+function getUser(uid) {
+  if (!uid) return Promise.resolve({});
+  if (cache[uid]) return Promise.resolve(cache[uid]);
+  return db.ref("users/" + uid).once("value").then(x => (cache[uid] = x.val() || {})).catch(() => ({}));
+}
+const nm = uid => uid === ADMIN_UID ? "Admin" : ((cache[uid] && cache[uid].name) || ("User " + String(uid || "").slice(0, 5)));
+function tmOf(ts) { return ts && ts.toDate ? ts.toDate() : null; }
+function fmt(d) {
+  if (!d) return "";
+  const today = new Date().toDateString() === d.toDateString();
+  const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return today ? t : d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + t;
+}
+function dayLbl(d) {
+  const t = new Date(), y = new Date(Date.now() - 864e5);
+  if (d.toDateString() === t.toDateString()) return "Today";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" });
+}
+function mmss(s) { s = Number(s) || 0; return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function showGate(html) { $("gateTxt").innerHTML = html; $("gate").classList.add("show"); }
+function fail(e) { $("body").innerHTML = '<div class="empty err">Load hoy nai: ' + esc(e.code || e.message) + '<br>Firestore rules e admin read allow koro.</div>'; }
+
+/* ---------- render ---------- */
+async function render() {
+  const my = ++rendering;
+  $("sChats").textContent = chats.length; $("sCalls").textContent = calls.length; $("sLive").textContent = live.length;
+  if (tab === "users") { renderUsers(my); return; }
+  const list = tab === "chats" ? chats : tab === "calls" ? calls : live;
+  const ids = new Set();
+  list.forEach(x => {
+    if (tab === "chats") (x.c.members || []).forEach(u => ids.add(u));
+    else { ids.add(x.c.callerId); ids.add(x.c.calleeId); }
+  });
+  await Promise.all([...ids].map(getUser));
+  if (my !== rendering) return;
+  const f = filter.trim().toLowerCase();
+  let html = "";
+  list.forEach(x => {
+    const c = x.c;
+    if (tab === "chats") {
+      const m = c.members || [], a = nm(m[0]), b = nm(m[1]);
+      if (f && (a + " " + b).toLowerCase().indexOf(f) < 0) return;
+      html += `<div class="row" data-id="${esc(x.id)}"><div class="t"><div class="n">${esc(a)} &#8596; ${esc(b)}</div><div class="w">${esc(fmt(tmOf(c.updatedAt)))}</div></div>
+        <div class="l"><b>${esc(nm(c.lastFrom))}:</b> ${esc(c.lastMessage || "")}</div></div>`;
+    } else {
+      const a = nm(c.callerId), b = nm(c.calleeId);
+      if (f && (a + " " + b).toLowerCase().indexOf(f) < 0) return;
+      const st = c.status || "ringing", vid = c.video || c.type === "video";
+      const label = { answered: "Answered", missed: "No answer", declined: "Declined", cancelled: "Cancelled", ringing: "Ringing", accepted: "Connected" }[st] || st;
+      const dur = st === "answered" ? " &middot; " + mmss(c.secs) : "";
+      html += `<div class="row" style="cursor:default"><div class="t"><div class="n">${esc(a)} &#8594; ${esc(b)}</div><div class="w">${esc(fmt(tmOf(c.createdAt)))}</div></div>
+        <div class="l">${vid ? "&#127909; Video call" : "&#128222; Audio call"}<span class="badge b-${esc(st)}">${esc(label)}</span>${dur}</div></div>`;
+    }
+  });
+  $("body").innerHTML = html || '<div class="empty">' + (tab === "live" ? "Ekhon kono call cholche na." : "Kichu nai.") + '</div>';
+}
+
+/* ---------- thread ---------- */
+function openThread(id) {
+  const ch = chats.find(x => x.id === id); if (!ch) return;
+  const m = ch.c.members || [];
+  $("thTitle").textContent = nm(m[0]) + " \u2194 " + nm(m[1]);
+  const isMine = m.indexOf(ADMIN_UID) > -1, other = m.find(u => u !== ADMIN_UID) || m[1];
+  cur = { id: id, members: m, other: other, mine: isMine };
+  $("thForm").style.display = isMine ? "flex" : "none";
+  $("thCall").style.display = $("thVid").style.display = isMine ? "flex" : "none";
+  $("thCall").href = "call.html?start=1&uid=" + encodeURIComponent(other);
+  $("thVid").href = "call.html?start=1&video=1&uid=" + encodeURIComponent(other);
+  $("msgs").innerHTML = ""; $("thread").classList.add("open");
+  if (thUnsub) thUnsub();
+  thUnsub = fdb.collection("chats").doc(id).collection("messages").orderBy("createdAt", "asc").limitToLast(300).onSnapshot(sn => {
+    const box = $("msgs"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+    let last = "", html = "";
+    sn.docs.forEach(d => {
+      const x = d.data({ serverTimestamps: "estimate" }), dt = tmOf(x.createdAt) || new Date();
+      const dl = dayLbl(dt); if (dl !== last) { html += `<div class="day">${esc(dl)}</div>`; last = dl; }
+      const side = x.from === m[0] ? "a" : "b";
+      html += `<div class="m ${side}"><div class="who">${esc(nm(x.from))} &#8594; ${esc(nm(x.to))}</div>` +
+        (x.img ? `<img src="${esc(x.img)}" alt="">` : "") +
+        (x.file ? `<div class="f">&#128206; ${esc(x.file.name || "file")}</div>` : "") +
+        (x.text ? esc(x.text) : "") +
+        `<div class="tm">${esc(dt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}</div></div>`;
+    });
+    box.innerHTML = html || '<div class="empty">Kono message nai.</div>';
+    if (near || !box._f) box.scrollTop = box.scrollHeight; box._f = 1;
+  }, e => { $("msgs").innerHTML = '<div class="empty err">' + esc(e.code || e.message) + '</div>'; });
+}
+$("thBack").onclick = () => { cur = null; $("thread").classList.remove("open"); if (thUnsub) { thUnsub(); thUnsub = null; } $("msgs")._f = 0; };
+$("body").addEventListener("click", e => { const r = e.target.closest(".row[data-id]"); if (r) openThread(r.dataset.id); });
+
+/* ---------- admin reply ---------- */
+$("thForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("thInp").value.trim().slice(0, 2000);
+  if (!text || !cur || !cur.mine) return;
+  $("thInp").value = "";
+  const TS = firebase.firestore.FieldValue.serverTimestamp();
+  try {
+    const ref = fdb.collection("chats").doc(cur.id), b = fdb.batch();
+    b.set(ref, { members: cur.members, lastMessage: text.slice(0, 80), lastFrom: ADMIN_UID, updatedAt: TS }, { merge: true });
+    b.set(ref.collection("messages").doc(), { from: ADMIN_UID, to: cur.other, text: text, createdAt: TS });
+    await b.commit();
+  } catch (err) { $("thInp").value = text; alert("Pathano jay nai: " + (err.code || err.message)); }
+});
+
+/* ---------- users ---------- */
+const lastT = u => (stats[u] && stats[u].last && stats[u].last.t) ? stats[u].last.t.getTime() : 0;
+function computeStats() {
+  const st = {};
+  const g = u => st[u] || (st[u] = { sent: 0, recv: 0, last: null, list: [], cm: 0, cr: 0, ca: 0 });
+  Object.keys(msgCache).forEach(id => msgCache[id].docs.forEach(x => {
+    if (!x.from) return;
+    const s = g(x.from); s.sent++; if (x.to) g(x.to).recv++;
+    s.list.push({ text: x.text || (x.img ? "\uD83D\uDCF7 Photo" : x.file ? "\uD83D\uDCCE " + (x.file.name || "file") : ""), to: x.to, t: tmOf(x.createdAt) || new Date(0) });
+  }));
+  Object.keys(st).forEach(u => { st[u].list.sort((a, b) => a.t - b.t); st[u].last = st[u].list[st[u].list.length - 1] || null; });
+  calls.forEach(x => {
+    const c = x.c; if (!c.callerId) return;
+    g(c.callerId).cm++; if (c.calleeId) g(c.calleeId).cr++;
+    if (c.status === "answered") { g(c.callerId).ca++; if (c.calleeId) g(c.calleeId).ca++; }
+  });
+  return st;
+}
+async function loadUsers() {
+  try { const s = await db.ref("users").once("value"); s.forEach(c => { cache[c.key] = c.val() || {}; }); } catch (_) {}
+  render();
+}
+async function loadMsgs() {
+  if (loadingM) { pendingM = true; return; }
+  loadingM = true;
+  try {
+    const jobs = chats.filter(ch => { const u = tmOf(ch.c.updatedAt), m = u ? u.getTime() : 0, e = msgCache[ch.id]; return !e || e.upd !== m; });
+    await Promise.all(jobs.map(async ch => {
+      try {
+        const u = tmOf(ch.c.updatedAt), m = u ? u.getTime() : 0;
+        const sn = await fdb.collection("chats").doc(ch.id).collection("messages").orderBy("createdAt", "asc").limit(1000).get();
+        msgCache[ch.id] = { upd: m, docs: sn.docs.map(d => d.data({ serverTimestamps: "estimate" })) };
+      } catch (_) {}
+    }));
+    if (jobs.length) { render(); drawUser(); }
+  } finally { loadingM = false; if (pendingM) { pendingM = false; loadMsgs(); } }
+}
+async function renderUsers(my) {
+  stats = computeStats();
+  const all = new Set(Object.keys(cache));
+  chats.forEach(x => (x.c.members || []).forEach(u => all.add(u)));
+  calls.forEach(x => { all.add(x.c.callerId); all.add(x.c.calleeId); });
+  all.delete(ADMIN_UID); all.delete(undefined); all.delete(null);
+  const need = new Set(all);
+  Object.keys(stats).forEach(u => { if (stats[u].last && stats[u].last.to) need.add(stats[u].last.to); });
+  await Promise.all([...need].map(getUser));
+  if (my !== rendering) return;
+  $("sUsers").textContent = all.size;
+  const f = filter.trim().toLowerCase();
+  const arr = [...all].filter(u => !f || (nm(u) + " " + u).toLowerCase().indexOf(f) > -1).sort((a, b) => lastT(b) - lastT(a));
+  let html = "";
+  arr.forEach(u => {
+    const s = stats[u] || { sent: 0, recv: 0, cm: 0, cr: 0, ca: 0, last: null }, bl = !!bans[u];
+    html += `<div class="row" data-uid="${esc(u)}"><div class="t"><div class="n">${esc(nm(u))}${bl ? '<span class="badge b-declined">Blocked</span>' : ""}</div><button class="bk ${bl ? "un" : ""}" data-b="${esc(u)}">${bl ? "Unblock" : "Block"}</button></div>
+      <div class="uid">ID: ${esc(u)}</div>
+      <div class="l wrap">&#128172; ${s.sent} sent &middot; ${s.recv} received &middot; &#128222; ${s.cm} calls made &middot; ${s.cr} received</div>
+      <div class="l">${s.last ? "<b>Last:</b> " + esc(s.last.text) + " &#8594; " + esc(nm(s.last.to)) : "Kono message nai"}</div></div>`;
+  });
+  $("body").innerHTML = html || '<div class="empty">Kono user nai.</div>';
+}
+async function toggleBan(uid) {
+  try {
+    if (bans[uid]) { await fdb.collection("bans").doc(uid).delete(); return; }
+    if (!confirm(nm(uid) + " ke block korbe? Se chat ar call korte parbe na.")) return;
+    await fdb.collection("bans").doc(uid).set({ t: firebase.firestore.FieldValue.serverTimestamp(), by: ADMIN_UID });
+  } catch (e) { alert("Hoy nai: " + (e.code || e.message)); }
+}
+function openUser(u) { curU = u; $("udet").classList.add("open"); drawUser(); }
+function drawUser() {
+  if (!curU || !$("udet").classList.contains("open")) return;
+  const u = curU, p = cache[u] || {}, bl = !!bans[u];
+  const s = stats[u] || { sent: 0, recv: 0, cm: 0, cr: 0, ca: 0, list: [] };
+  const r = Number(p.createdAt), reg = r ? new Date(r < 1e11 ? r * 1000 : r).toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" }) : "-";
+  $("uTitle").textContent = nm(u);
+  const chat = chats.find(x => (x.c.members || []).indexOf(u) > -1);
+  let h = `<div class="kv"><span>User ID</span><b>${esc(u)}</b></div>
+    <div class="kv"><span>Email</span><b>${esc(p.email || "-")}</b></div>
+    <div class="kv"><span>Registered</span><b>${esc(reg)}</b></div>
+    <div class="kv"><span>Status</span><b style="color:${bl ? "var(--red)" : "var(--green)"}">${bl ? "Blocked" : "Active"}</b></div>
+    <div class="sg"><div><b>${s.sent}</b><span>Msg sent</span></div><div><b>${s.recv}</b><span>Msg received</span></div><div><b>${s.cm + s.cr}</b><span>Total calls</span></div>
+      <div><b>${s.cm}</b><span>Calls made</span></div><div><b>${s.cr}</b><span>Calls received</span></div><div><b>${s.ca}</b><span>Answered</span></div></div>
+    <button class="bigb ${bl ? "un" : ""}" id="uBlock">${bl ? "Unblock user" : "Block user"}</button>` +
+    (chat ? '<button class="bigb alt" id="uChat">Open chat / Reply</button>' : "");
+  h += '<div class="sec">Recent messages sent</div>';
+  const ms = s.list.slice(-40).reverse();
+  h += ms.length ? ms.map(m => `<div class="mrow"><div class="m1">&#8594; ${esc(nm(m.to))} &middot; ${esc(fmt(m.t))}</div>${esc(m.text)}</div>`).join("") : '<div class="empty" style="padding:14px">Kono message nai.</div>';
+  h += '<div class="sec">Calls</div>';
+  const cl = calls.filter(x => x.c.callerId === u || x.c.calleeId === u).slice(0, 30);
+  h += cl.length ? cl.map(x => {
+    const c = x.c, out = c.callerId === u, other = out ? c.calleeId : c.callerId, st = c.status || "";
+    const lb = { answered: "Answered", missed: "No answer", declined: "Declined", cancelled: "Cancelled" }[st] || st;
+    return `<div class="mrow"><div class="m1">${out ? "Outgoing &#8594; " : "Incoming &#8592; "}${esc(nm(other))} &middot; ${esc(fmt(tmOf(c.createdAt)))}</div>${c.video ? "&#127909; Video" : "&#128222; Audio"}<span class="badge b-${esc(st)}">${esc(lb)}</span>${st === "answered" ? " &middot; " + mmss(c.secs) : ""}</div>`;
+  }).join("") : '<div class="empty" style="padding:14px">Kono call nai.</div>';
+  $("uBody").innerHTML = h;
+  $("uBlock").onclick = () => toggleBan(u);
+  if (chat) $("uChat").onclick = () => openThread(chat.id);
+}
+$("uBack").onclick = () => { curU = null; $("udet").classList.remove("open"); };
+$("body").addEventListener("click", e => {
+  const b = e.target.closest("button[data-b]");
+  if (b) { e.stopPropagation(); toggleBan(b.dataset.b); return; }
+  const r = e.target.closest(".row[data-uid]"); if (r) openUser(r.dataset.uid);
+});
+
+/* ---------- tabs / search ---------- */
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  tab = b.dataset.t;
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+$("q").addEventListener("input", () => { filter = $("q").value; render(); });
+
+/* ---------- start ---------- */
+function start() {
+  loadUsers();
+  fdb.collection("bans").onSnapshot(sn => { bans = {}; sn.forEach(d => { bans[d.id] = d.data(); }); render(); drawUser(); }, () => {});
+  fdb.collection("chats").orderBy("updatedAt", "desc").limit(200).onSnapshot(sn => {
+    chats = sn.docs.map(d => ({ id: d.id, c: d.data() })); render(); loadMsgs();
+  }, fail);
+  fdb.collection("callLogs").orderBy("createdAt", "desc").limit(500).onSnapshot(sn => {
+    calls = sn.docs.map(d => ({ id: d.id, c: d.data() })); render();
+  }, fail);
+  fdb.collection("calls").onSnapshot(sn => {
+    live = sn.docs.map(d => ({ id: d.id, c: d.data() })).filter(x => x.c.status === "ringing" || x.c.status === "accepted"); render();
+  }, () => {});
+}
+auth.onAuthStateChanged(user => {
+  if (!user) { location.href = "login.html"; return; }
+  $("me").textContent = (cache[user.uid] && cache[user.uid].name) || "";
+  if (ADMIN_UID.indexOf("PASTE") === 0) {
+    showGate('Admin UID set kora nai.<br>Ei UID ta copy kore <b>admin.html</b> er <b>ADMIN_UID</b> e boshao:<code>' + esc(user.uid) + '</code>');
+    return;
+  }
+  if (user.uid !== ADMIN_UID) { showGate("Ei page shudhu admin er jonno."); return; }
+  start();
+});
+</script>
+</body>
+</html>
